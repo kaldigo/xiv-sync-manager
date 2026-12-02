@@ -96,3 +96,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         with:
           default-branch: ${{ github.event.repository.default_branch }}
+      - name: Verify immutable testing publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+        shell: pwsh
+        run: |
+          $release = gh api "repos/${{ github.repository }}/releases/tags/$env:RELEASE_TAG" | ConvertFrom-Json
+          if ($LASTEXITCODE -or -not $release.immutable -or -not $release.prerelease) { throw 'Expected an immutable testing prerelease' }
