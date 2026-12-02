@@ -1,3 +1,21 @@
+# Honse Farm testing fork
+
+This is kaldigo's testing fork of [XIV Sync Manager](https://github.com/TexNevada/xiv-sync-manager), retaining its original identity and commands. Do not load both builds together. All upstream features remain available.
+
+Install from `https://raw.githubusercontent.com/kaldigo/DalamudPlugins/main/pluginmaster.json` with Dalamud testing builds enabled. Look for **XIV Sync Manager (Honse testing fork)**. Open `/syncmanager` or `/xsm`; management starts off.
+
+Honse Farm is appended to the saved priority list without reordering existing choices. It supports duplicate matching, preferred routes, fallback, native pair pauses, media permissions, service connection controls, VRAM estimates, cached appearance reapplication, and opening native player profiles. Its federated account keys include the remote homeserver. Honse Farm 0.9.22.0 contracts were inspected locally; native in-game acceptance remains pending. Per-player audio activity and a native syncshell profile viewer are unavailable in this version.
+
+`testing` is the fork default branch. Daily upstream automation proposes merges from upstream master. Only clean changes to untouched documentation under docs/ can automatically merge and publish after validation. Source, configuration, Honse integration, dependencies, workflows and conflicts require review in this fork. No upstream contribution PR is created. Testing releases remain opt-in and never promote stable entries.
+
+Build: `dotnet build XivSyncManager.slnx -c Release -p:RestoreLockedMode=true`. Validate with `./tools/check.ps1` (Python 3.12). Releases use commit-pinned shared actions from kaldigo/DalamudPlugins and immutable packages/checksums. The central feed follows only verified fork testing releases.
+
+Test login, both homeserver identities, duplicate matching, manual pauses, saved recovery after reload, disconnect/fallback/reconnect, media changes, native profiles and syncshell controls before relying on automatic management. Pair pauses can affect both directions.
+
+Original documentation follows.
+
+---
+
 # XIV Sync Manager
 
 **Using more than one sync plugin? Let XIV Sync Manager handle the duplicate syncing for you.**

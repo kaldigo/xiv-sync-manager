@@ -11,6 +11,7 @@ public static class SyncProviderNames
     {
         SyncProvider.Lightless => "Lightless Sync",
         SyncProvider.Snowcloak => "Snowcloak",
+        SyncProvider.HonseFarm => "Honse Farm",
         _ => "PlayerSync",
     };
 }

@@ -8,6 +8,8 @@ internal static class AudioDiagnostics
     {
         try
         {
+            if (provider == SyncProvider.HonseFarm)
+                return new(false, null, false, null, "This Honse Farm version does not expose per-player audio activity.");
             if (provider == SyncProvider.Snowcloak)
                 return new(false, null, false, null, "This Snowcloak version does not expose per-player audio activity.");
             if (provider == SyncProvider.PlayerSync)

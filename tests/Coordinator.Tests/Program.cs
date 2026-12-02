@@ -19,6 +19,7 @@ void SetPairs(SyncCoordinator coordinator, params PairSnapshot[] pairs) =>
     typeof(SyncCoordinator).GetProperty(nameof(SyncCoordinator.Pairs))!.SetValue(coordinator, pairs);
 
 // Exercise real reflection discovery and native API dispatch, including repeated storage errors.
+HonseChecks.Run(Assert);
 CycleChecks.Run(Assert);
 ShellOwnershipChecks.Run(Assert);
 UnifiedListChecks.Run(Assert);

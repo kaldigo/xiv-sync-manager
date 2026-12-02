@@ -133,6 +133,7 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
     private bool Matches(string internalName) => Provider switch
     {
         SyncProvider.Lightless => internalName.Equals("LightlessSync", StringComparison.OrdinalIgnoreCase),
+        SyncProvider.HonseFarm => internalName.Equals("HonseFarm.Client", StringComparison.OrdinalIgnoreCase),
         SyncProvider.Snowcloak => internalName.Equals("Snowcloak", StringComparison.OrdinalIgnoreCase),
         _ => internalName.Equals("MareSempiterne", StringComparison.OrdinalIgnoreCase)
              || internalName.Equals("PlayerSync", StringComparison.OrdinalIgnoreCase),
@@ -147,6 +148,7 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
         {
             SyncProvider.Lightless => new[] { "LightlessSync" },
             SyncProvider.Snowcloak => ["Snowcloak"],
+                SyncProvider.HonseFarm => ["HonseFarm.Client"],
             _ => ["MareSynchronos", "PlayerSync"],
         };
         object GetService(string suffix)
@@ -179,7 +181,7 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
     private string GetScope()
     {
         var serverManager = ReflectionAccess.Read(api, "_serverManager");
-        var server = ReflectionAccess.Read(serverManager, "CurrentServer");
+        var server = ReflectionAccess.Read(serverManager, Provider == SyncProvider.HonseFarm ? "HomeServer" : "CurrentServer");
         var serverUri = ReflectionAccess.Text(ReflectionAccess.Read(server, "ServerUri"));
         var localUid = ReflectionAccess.Text(ReflectionAccess.Read(api, "UID"));
         if (string.IsNullOrWhiteSpace(serverUri) || string.IsNullOrWhiteSpace(localUid))
@@ -202,7 +204,9 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
     {
         var user = ReflectionAccess.Read(pair, "UserData")
             ?? throw new NotSupportedException("Missing pair user data.");
-        var uid = ReflectionAccess.Text(ReflectionAccess.Read(user, "UID"));
+        var uid = ReflectionAccess.Text(ReflectionAccess.Read(user, Provider == SyncProvider.HonseFarm ? "FullyQualifiedUID" : "UID"));
+        if (Provider == SyncProvider.HonseFarm && string.IsNullOrWhiteSpace(ReflectionAccess.Text(ReflectionAccess.Read(user, "ServerId"))))
+            throw new NotSupportedException("Honse Farm did not expose the remote homeserver identity.");
         if (string.IsNullOrWhiteSpace(uid)) throw new NotSupportedException("Missing pair UID.");
 
         var canHold = Provider == SyncProvider.Snowcloak &&
@@ -241,7 +245,7 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
         return new PairSnapshot
         {
             Provider = Provider, Key = scope + Uri.EscapeDataString(uid), Uid = uid,
-            Label = ReflectionAccess.Text(ReflectionAccess.Read(user, "AliasOrUID")) is { Length: > 0 } alias ? alias : uid,
+            Label = ReflectionAccess.Text(ReflectionAccess.Read(user, Provider == SyncProvider.HonseFarm ? "FullyQualifiedAliasOrUid" : "AliasOrUID")) is { Length: > 0 } alias ? alias : uid,
             Ident = ident,
             PlayerName = ReflectionAccess.Text(ReflectionAccess.Read(pair, "PlayerName") ?? ReflectionAccess.Read(handler, "PlayerName")),
             Address = address, Online = ReflectionAccess.Boolean(ReflectionAccess.Read(pair, "IsOnline")),
@@ -483,7 +487,7 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
         var control = GetConnectionControl();
         EnsureLoadedPlugin();
         if (!ReferenceEquals(observedServer, control.Server)
-            || !ReferenceEquals(ReflectionAccess.Read(control.ServerManager, "CurrentServer"), control.Server))
+            || !ReferenceEquals(ReflectionAccess.Read(control.ServerManager, Provider == SyncProvider.HonseFarm ? "HomeServer" : "CurrentServer"), control.Server))
             throw new InvalidOperationException("The selected sync server changed; this connection request was not sent.");
         if (IsConnectionOpen == connected)
             throw new InvalidOperationException("The sync connection changed; wait for the next update before retrying.");
@@ -516,7 +520,7 @@ internal sealed class ReflectionSyncAdapter(SyncProvider provider)
     {
         var serverManager = ReflectionAccess.Read(api, "_serverManager")
             ?? throw new NotSupportedException("The sync plugin's server controls are unavailable.");
-        var server = ReflectionAccess.Read(serverManager, "CurrentServer")
+        var server = ReflectionAccess.Read(serverManager, Provider == SyncProvider.HonseFarm ? "HomeServer" : "CurrentServer")
             ?? throw new NotSupportedException("The sync plugin's selected server is unavailable.");
         if (string.IsNullOrWhiteSpace(ReflectionAccess.Text(ReflectionAccess.Read(server, "ServerUri"))))
             throw new NotSupportedException("Configure a sync server in the original plugin before connecting.");

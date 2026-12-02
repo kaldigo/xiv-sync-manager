@@ -85,6 +85,7 @@ namespace CoordinatorTests
             check(tab.VisibleRows.Count() == 2 && lights.Reads == nativeReads && snow.ShellRequests.Count == 0, "Filters only affect presentation");
             tab.Toggle(SyncProvider.Lightless);
             tab.Toggle(SyncProvider.PlayerSync);
+            tab.Toggle(SyncProvider.HonseFarm);
             check(tab.VisibleRows.Count() == 0 && !tab.AnyVisibleProvider, "All providers can be hidden independently");
             foreach (var provider in Enum.GetValues<SyncProvider>()) tab.Toggle(provider);
 

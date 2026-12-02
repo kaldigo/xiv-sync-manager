@@ -59,7 +59,7 @@ config.LatePauseChanges["pair"][0].PausedPermissions = "changed";
 config.LatePauseChanges["pair"].Add(new());
 config.OwnedPauses["pair"].PauseChange!.PausedPermissions = "changed";
 Assert(snapshot.AutomaticManagement && snapshot.StaleIndexRetention == IndexRetention.Days60, "Snapshot retains scalar settings");
-Assert(snapshot.Priority.Count == 3 && snapshot.PreferredProviders["Character"] == SyncProvider.Lightless, "Priority and preferred syncs are independent");
+Assert(snapshot.Priority.Count == 4 && snapshot.PreferredProviders["Character"] == SyncProvider.Lightless, "Priority and preferred syncs are independent");
 Assert(snapshot.SectionExpanded["Online"] && snapshot.ManualPauses.Contains("pair")
     && snapshot.AutomaticExceptions.Contains("other") && snapshot.CharacterPauses.Contains("Character"), "Saved choices do not share mutable collections");
 Assert(snapshot.ObservedCharacters["pair"].Ident == "verified", "Character observations are independent");

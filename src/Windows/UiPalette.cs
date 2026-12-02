@@ -38,11 +38,12 @@ internal sealed record UiPalette(
     public static Vector4 Hovered(Vector4 fill) => fill + new Vector4(0.08f, 0.08f, 0.08f, 0);
     public static Vector4 Active(Vector4 fill) => fill + new Vector4(0.04f, 0.04f, 0.04f, 0);
 
-    /// <summary>Accent used to tell the three syncs apart in compact badges.</summary>
+    /// <summary>Accent used to tell the syncs apart in compact badges.</summary>
     public static Vector4 ProviderAccent(SyncProvider provider) => provider switch
     {
         SyncProvider.Lightless => new(0.95f, 0.80f, 0.30f, 1),
         SyncProvider.Snowcloak => new(0.45f, 0.78f, 1.00f, 1),
+        SyncProvider.HonseFarm => new(0.45f, 0.85f, 0.55f, 1),
         _ => new(0.80f, 0.55f, 1.00f, 1),
     };
 
@@ -50,6 +51,7 @@ internal sealed record UiPalette(
     {
         SyncProvider.Lightless => "L",
         SyncProvider.Snowcloak => "S",
+        SyncProvider.HonseFarm => "H",
         _ => "P",
     };
 }

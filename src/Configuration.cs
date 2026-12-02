@@ -15,7 +15,7 @@ public sealed class Configuration : IPluginConfiguration
     private ConfigurationSaveQueue<SaveRequest>? saveQueue;
     private readonly PerformanceDiagnostics saveDiagnostics = new();
     internal static IReadOnlyList<SyncProvider> DefaultPriority { get; } =
-        [SyncProvider.PlayerSync, SyncProvider.Lightless, SyncProvider.Snowcloak];
+        [SyncProvider.PlayerSync, SyncProvider.Lightless, SyncProvider.Snowcloak, SyncProvider.HonseFarm];
 
     public int Version { get; set; } = 3;
     public SyncTheme Theme { get; set; } = SyncTheme.RoseQuartz;

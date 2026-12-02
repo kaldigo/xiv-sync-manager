@@ -59,6 +59,7 @@ internal static class IntegrationDiagnostics
             {
                 SyncProvider.Lightless => new[] { "LightlessSync" },
                 SyncProvider.Snowcloak => ["Snowcloak"],
+                SyncProvider.HonseFarm => ["HonseFarm.Client"],
                 _ => ["MareSynchronos", "PlayerSync"],
             };
             var type = prefixes.Select(p => assembly.GetType($"{p}.Interop.Ipc.IpcManager")).FirstOrDefault(t => t != null);

@@ -1,3 +1,3 @@
 namespace XivSyncManager;
 
-public enum SyncProvider { Lightless, Snowcloak, PlayerSync }
+public enum SyncProvider { Lightless, Snowcloak, PlayerSync, HonseFarm }

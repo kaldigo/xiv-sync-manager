@@ -27,6 +27,7 @@ internal sealed class ProfileIntegration
             {
                 SyncProvider.Lightless => new[] { "LightlessSync" },
                 SyncProvider.Snowcloak => ["Snowcloak"],
+                SyncProvider.HonseFarm => ["HonseFarm.Client"],
                 _ => ["MareSynchronos", "PlayerSync"],
             };
             object? Resolve(string suffix)
@@ -39,7 +40,7 @@ internal sealed class ProfileIntegration
                 catch { return null; }
             }
 
-            manager = provider == SyncProvider.PlayerSync ? null
+            manager = provider is SyncProvider.PlayerSync or SyncProvider.HonseFarm ? null
                 : Resolve(provider == SyncProvider.Lightless ? "Services.LightlessProfileManager" : "Services.SnowProfileManager");
             viewer = Resolve(provider == SyncProvider.Snowcloak
                 ? "UI.Handlers.UidDisplayHandler" : "UI.Handlers.IdDisplayHandler");
@@ -49,17 +50,19 @@ internal sealed class ProfileIntegration
             pairType = openProfile?.GetParameters()[0].ParameterType;
             // Lightless registers IdDisplayHandler as scoped, so the root provider may not return it.
             // Its OpenProfile only publishes ProfileOpenRequestedMessage on the singleton mediator; do the same.
-            if (openProfile == null && provider == SyncProvider.Lightless)
-                publishOpen = CreateLightlessPublisher(assembly, services, out pairType);
+            if (openProfile == null && provider is SyncProvider.Lightless or SyncProvider.HonseFarm)
+                publishOpen = CreateNativePublisher(assembly, services, provider, out pairType);
         }
         catch { }
     }
 
-    private static Action<object>? CreateLightlessPublisher(Assembly assembly, IServiceProvider services, out Type? pairType)
+    private static Action<object>? CreateNativePublisher(Assembly assembly, IServiceProvider services, SyncProvider provider, out Type? pairType)
     {
         pairType = null;
-        var mediatorType = assembly.GetType("LightlessSync.Services.Mediator.LightlessMediator");
-        var messageType = assembly.GetType("LightlessSync.Services.Mediator.ProfileOpenRequestedMessage");
+        var honse = provider == SyncProvider.HonseFarm;
+        var prefix = honse ? "HonseFarm.Client.Services.Mediator." : "LightlessSync.Services.Mediator.";
+        var mediatorType = assembly.GetType(prefix + (honse ? "HonseMediator" : "LightlessMediator"));
+        var messageType = assembly.GetType(prefix + (honse ? "ProfileOpenStandaloneMessage" : "ProfileOpenRequestedMessage"));
         var mediator = mediatorType == null ? null : services.GetService(mediatorType);
         if (mediator == null || messageType == null) return null;
         var ctor = messageType.GetConstructors().FirstOrDefault(c => c.GetParameters() is [{ ParameterType.Name: "Pair" }, ..] ps
@@ -115,6 +118,7 @@ internal sealed class ProfileIntegration
             {
                 SyncProvider.Lightless => ReadLightless(user),
                 SyncProvider.Snowcloak => ReadSnowcloak(pair, user),
+                SyncProvider.HonseFarm => new(ProfileAvailability.Unknown, "Open Honse Farm to view this profile. Passive profile availability is not exposed."),
                 _ => ReadPlayerSync(pair, user),
             };
             return status with { CanOpen = canOpen, OpenUnavailableReason = reason };

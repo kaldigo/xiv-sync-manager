@@ -125,7 +125,7 @@ public sealed partial class MainWindow : Window, IDisposable
         ImGui.SameLine();
         DrawLegendButton();
 
-        ImGui.TextDisabled("Lightless and PlayerSync pauses can affect both directions. Agree on a preferred sync with the other player.");
+        ImGui.TextDisabled("Lightless, PlayerSync and Honse Farm pauses can affect both directions. Agree on a preferred sync with the other player.");
     }
 
     private void HeaderStatusTooltip(ProviderStatus status)
