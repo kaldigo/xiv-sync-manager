@@ -35,6 +35,7 @@ def package(tag):
             target.writestr(info.filename, source.read(info))
         target.writestr(NAME + '.json', json.dumps(manifest, indent=2))
         target.writestr('LICENSE.md', (ROOT / 'LICENSE.md').read_bytes())
+        target.writestr('icon.png', (ROOT / 'assets/icon.png').read_bytes())
     (output / 'pluginmaster.json').write_text(json.dumps([manifest], indent=2)+'\n',encoding='utf-8')
     (output / 'SHA256SUMS.txt').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n')
     print(archive)
