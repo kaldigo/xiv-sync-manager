@@ -25,7 +25,7 @@ runs:
       env:
         RELEASE_VERSION: ${{ inputs.release-version }}
       run: |
-        $arguments = @('build', 'src/XivSyncManager.csproj', '--configuration', 'Release', '--nologo')
+        $arguments = @('build', 'src/XivSyncManager.csproj', '--configuration', 'Release', '--nologo', '-p:Platform=x64')
         if ($env:RELEASE_VERSION) { $arguments += "-p:Version=$env:RELEASE_VERSION" }
         dotnet @arguments -p:RestoreLockedMode=true
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
