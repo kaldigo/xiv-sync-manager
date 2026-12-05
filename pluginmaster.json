@@ -1,10 +1,10 @@
 [
   {
     "Author": "XIV Sync Manager contributors",
-    "Name": "XIV Sync Manager (Honse testing fork)",
+    "Name": "XIV Sync Manager (AetherSync testing fork)",
     "InternalName": "XivSyncManager",
-    "AssemblyVersion": "0.1.1.2",
-    "Description": "Alpha test release for in-game evaluation. Remember duplicate characters across Lightless Sync, Snowcloak, PlayerSync, and Honse Farm. Pause individual characters, reorder service priority, and choose from twelve themes in one window.",
+    "AssemblyVersion": "0.1.1.3",
+    "Description": "Alpha test release for in-game evaluation. Remember duplicate characters across Lightless Sync, Snowcloak, PlayerSync, and AetherSync. Pause individual characters, reorder service priority, and choose from twelve themes in one window.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/kaldigo/xiv-sync-manager",
     "Tags": [
@@ -20,11 +20,11 @@
     "LoadPriority": 0,
     "Punchline": "Alpha test: manage overlapping syncs and pause individual players.",
     "AcceptsFeedback": true,
-    "DownloadLinkInstall": "https://github.com/kaldigo/xiv-sync-manager/releases/download/v0.1.1.2/XivSyncManager.zip",
-    "DownloadLinkUpdate": "https://github.com/kaldigo/xiv-sync-manager/releases/download/v0.1.1.2/XivSyncManager.zip",
-    "DownloadLinkTesting": "https://github.com/kaldigo/xiv-sync-manager/releases/download/v0.1.1.2/XivSyncManager.zip",
+    "DownloadLinkInstall": "https://github.com/kaldigo/xiv-sync-manager/releases/download/v0.1.1.3/XivSyncManager.zip",
+    "DownloadLinkUpdate": "https://github.com/kaldigo/xiv-sync-manager/releases/download/v0.1.1.3/XivSyncManager.zip",
+    "DownloadLinkTesting": "https://github.com/kaldigo/xiv-sync-manager/releases/download/v0.1.1.3/XivSyncManager.zip",
     "IsTestingExclusive": true,
     "IconUrl": "https://raw.githubusercontent.com/kaldigo/xiv-sync-manager/testing/assets/icon.png",
-    "Changelog": "Testing fork: Honse Farm priority, fallback, media, connection and appearance recovery integration. Existing upstream features retained. Native in-game acceptance remains pending."
+    "Changelog": "Testing fork: replaces Honse Farm integration with independent AetherSync priority, fallback, media, connection, profile and syncshell support. Existing official Lightless, Snowcloak and PlayerSync routes remain separate. Native in-game acceptance remains pending."
   }
 ]
