@@ -85,7 +85,7 @@ namespace CoordinatorTests
             check(tab.VisibleRows.Count() == 2 && lights.Reads == nativeReads && snow.ShellRequests.Count == 0, "Filters only affect presentation");
             tab.Toggle(SyncProvider.Lightless);
             tab.Toggle(SyncProvider.PlayerSync);
-            tab.Toggle(SyncProvider.HonseFarm);
+            tab.Toggle(SyncProvider.AetherSync);
             check(tab.VisibleRows.Count() == 0 && !tab.AnyVisibleProvider, "All providers can be hidden independently");
             foreach (var provider in Enum.GetValues<SyncProvider>()) tab.Toggle(provider);
 
@@ -255,6 +255,7 @@ namespace LightlessSync.PlayerData.Pairs
 {
     public sealed class PairManager
     {
+        public Dictionary<string, NativePair> PairsByUid { get; } = [];
         public Dictionary<string, ShellGroupInfo> GroupsByGid { get; } = new(StringComparer.Ordinal);
         public Dictionary<ShellGroupInfo, List<NativePair>> GroupPairs { get; } = [];
         public int Reads { get; private set; }

@@ -8,8 +8,6 @@ internal static class AudioDiagnostics
     {
         try
         {
-            if (provider == SyncProvider.HonseFarm)
-                return new(false, null, false, null, "Honse Farm audio activity is not integrated: its native indicator cannot distinguish matching UIDs on different homeservers.");
             if (provider == SyncProvider.Snowcloak)
                 return new(false, null, false, null, "This Snowcloak version does not expose per-player audio activity.");
             if (provider == SyncProvider.PlayerSync)
@@ -22,12 +20,12 @@ internal static class AudioDiagnostics
             }
             // The native snapshot leases the handler and releases it before returning.
             var method = ReflectionAccess.Method(pair, "GetDisplayRuntimeState", 2);
-            if (method == null) return new(false, null, false, null, "This Lightless version has no sound activity snapshot.");
+            if (method == null) return new(false, null, false, null, $"This {provider.DisplayName()} version has no sound activity snapshot.");
             var state = method.Invoke(pair, [false, true]);
             var activity = ReflectionAccess.Read(state, "RecentSoundActivity");
             var observed = ReflectionAccess.Read(activity, "LastObservedAtUtc") is DateTime date ? date.ToUniversalTime() : (DateTime?)null;
             return new(true, observed, ReflectionAccess.Boolean(ReflectionAccess.Read(activity, "IsCurrentlyPlaying")), null,
-                "Lightless attributes loaded sound resources to this player or their companion and checks whether their sound paths are playing. Shared sound paths can make attribution ambiguous.");
+                $"{provider.DisplayName()} attributes loaded sound resources to this player or their companion and checks whether their sound paths are playing. Shared sound paths can make attribution ambiguous.");
         }
         catch
         {

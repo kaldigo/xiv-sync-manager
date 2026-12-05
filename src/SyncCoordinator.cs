@@ -41,6 +41,7 @@ public sealed partial class SyncCoordinator
     private const int MaxAutomaticRetries = 3;
     private static readonly TimeSpan RefreshFrameBudget = TimeSpan.FromMilliseconds(2);
     private IReadOnlyList<PairSnapshot> pairs = [];
+    private Dictionary<nint, PairSnapshot[]> pairsByAddress = [];
     private HashSet<string> pairKeys = new(StringComparer.Ordinal);
     private IReadOnlyList<DuplicateCharacter> characters = [];
     private bool charactersDirty = true;
@@ -53,11 +54,30 @@ public sealed partial class SyncCoordinator
         {
             pairs = value;
             pairKeys = value.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+            pairsByAddress = value.Where(pair => pair.Address != nint.Zero).GroupBy(pair => pair.Address)
+                .ToDictionary(group => group.Key, group => group.ToArray());
             charactersDirty = true;
         }
     }
     public IReadOnlyList<ProviderStatus> Providers => adapters.Select(a => a.Status).ToArray();
     public Configuration Configuration => configuration;
+    public bool AllowAetherSyncForActor(nint address)
+    {
+        lock (SyncRoot)
+        {
+            if (stopping || address == nint.Zero || !pairsByAddress.TryGetValue(address, out var candidates)) return false;
+            var aether = candidates.FirstOrDefault(pair => pair.Provider == SyncProvider.AetherSync && pair.CharacterIdentity != null);
+            if (aether == null) return false;
+            var official = candidates.Where(pair => pair.Provider == SyncProvider.Lightless && pair.CharacterIdentity == aether.CharacterIdentity).ToArray();
+            if (official.Length == 0) return false;
+            try
+            {
+                // This also permits AetherSync's native pause cleanup while the official route is held.
+                return official.All(pair => pair.Adapter.IsReadyForHandoff(pair, paused: true));
+            }
+            catch { return false; } // A reload, reconnect or changed contract must retain the native safeguard.
+        }
+    }
     public int UnresolvedPauses => configuration.OwnedPauses.Keys.Count(k => !pairKeys.Contains(k));
     public IReadOnlyList<DuplicateCharacter> Characters
     {

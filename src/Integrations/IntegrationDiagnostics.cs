@@ -59,7 +59,7 @@ internal static class IntegrationDiagnostics
             {
                 SyncProvider.Lightless => new[] { "LightlessSync" },
                 SyncProvider.Snowcloak => ["Snowcloak"],
-                SyncProvider.HonseFarm => ["HonseFarm.Client"],
+                SyncProvider.AetherSync => ["AetherSync"],
                 _ => ["MareSynchronos", "PlayerSync"],
             };
             var type = prefixes.Select(p => assembly.GetType($"{p}.Interop.Ipc.IpcManager")).FirstOrDefault(t => t != null);
@@ -71,14 +71,15 @@ internal static class IntegrationDiagnostics
             foreach (var definition in Definitions)
             {
                 var property = manager.GetType().GetProperty(definition.Property, ReflectionAccess.Members);
-                var intoner = definition.Property == "Intoner" && provider == SyncProvider.Lightless
+                var intoner = definition.Property == "Intoner" && provider.IsLightlessFamily()
                     ? ReflectionAccess.Method(manager, "FindService", 1) : null;
                 if (property == null && intoner == null && !definition.Required) continue;
                 try
                 {
                     var caller = property != null ? property.GetValue(manager)
                         : intoner?.Invoke(manager, ["Intoner"]);
-                    results.Add(ReadCaller(caller, definition, installed));
+                    results.Add(ReadCaller(caller, provider == SyncProvider.AetherSync
+                        ? definition with { Feature = definition.Feature.Replace("Lightless", "AetherSync", StringComparison.Ordinal) } : definition, installed));
                 }
                 catch
                 {

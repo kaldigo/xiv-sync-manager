@@ -4,7 +4,7 @@
     "Name": "XIV Sync Manager (Alpha)",
     "InternalName": "XivSyncManager",
     "AssemblyVersion": "0.1.1.0",
-    "Description": "Alpha test release for in-game evaluation. Remember duplicate characters across Lightless Sync, Snowcloak, and PlayerSync. Pause individual characters, reorder service priority, and choose from twelve themes in one window.",
+    "Description": "Alpha test release for in-game evaluation. Remember duplicate characters across Lightless Sync, AetherSync, Snowcloak, and PlayerSync. Pause individual characters, reorder service priority, and choose from twelve themes in one window.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/TexNevada/xiv-sync-manager",
     "Tags": [

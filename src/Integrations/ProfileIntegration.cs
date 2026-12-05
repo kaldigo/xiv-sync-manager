@@ -27,7 +27,7 @@ internal sealed class ProfileIntegration
             {
                 SyncProvider.Lightless => new[] { "LightlessSync" },
                 SyncProvider.Snowcloak => ["Snowcloak"],
-                SyncProvider.HonseFarm => ["HonseFarm.Client"],
+                SyncProvider.AetherSync => ["AetherSync"],
                 _ => ["MareSynchronos", "PlayerSync"],
             };
             object? Resolve(string suffix)
@@ -40,8 +40,8 @@ internal sealed class ProfileIntegration
                 catch { return null; }
             }
 
-            manager = provider is SyncProvider.PlayerSync or SyncProvider.HonseFarm ? null
-                : Resolve(provider == SyncProvider.Lightless ? "Services.LightlessProfileManager" : "Services.SnowProfileManager");
+            manager = provider == SyncProvider.PlayerSync ? null
+                : Resolve(provider.IsLightlessFamily() ? "Services.LightlessProfileManager" : "Services.SnowProfileManager");
             viewer = Resolve(provider == SyncProvider.Snowcloak
                 ? "UI.Handlers.UidDisplayHandler" : "UI.Handlers.IdDisplayHandler");
             openProfile = viewer?.GetType().GetMethods(ReflectionAccess.Members).FirstOrDefault(m =>
@@ -50,7 +50,7 @@ internal sealed class ProfileIntegration
             pairType = openProfile?.GetParameters()[0].ParameterType;
             // Lightless registers IdDisplayHandler as scoped, so the root provider may not return it.
             // Its OpenProfile only publishes ProfileOpenRequestedMessage on the singleton mediator; do the same.
-            if (openProfile == null && provider is SyncProvider.Lightless or SyncProvider.HonseFarm)
+            if (openProfile == null && provider is SyncProvider.Lightless or SyncProvider.AetherSync)
                 publishOpen = CreateNativePublisher(assembly, services, provider, out pairType);
         }
         catch { }
@@ -59,10 +59,9 @@ internal sealed class ProfileIntegration
     private static Action<object>? CreateNativePublisher(Assembly assembly, IServiceProvider services, SyncProvider provider, out Type? pairType)
     {
         pairType = null;
-        var honse = provider == SyncProvider.HonseFarm;
-        var prefix = honse ? "HonseFarm.Client.Services.Mediator." : "LightlessSync.Services.Mediator.";
-        var mediatorType = assembly.GetType(prefix + (honse ? "HonseMediator" : "LightlessMediator"));
-        var messageType = assembly.GetType(prefix + (honse ? "ProfileOpenStandaloneMessage" : "ProfileOpenRequestedMessage"));
+        var prefix = provider == SyncProvider.AetherSync ? "AetherSync.Services.Mediator." : "LightlessSync.Services.Mediator.";
+        var mediatorType = assembly.GetType(prefix + "LightlessMediator");
+        var messageType = assembly.GetType(prefix + "ProfileOpenRequestedMessage");
         var mediator = mediatorType == null ? null : services.GetService(mediatorType);
         if (mediator == null || messageType == null) return null;
         var ctor = messageType.GetConstructors().FirstOrDefault(c => c.GetParameters() is [{ ParameterType.Name: "Pair" }, ..] ps
@@ -116,9 +115,8 @@ internal sealed class ProfileIntegration
             }
             var status = provider switch
             {
-                SyncProvider.Lightless => ReadLightless(user),
+                SyncProvider.Lightless or SyncProvider.AetherSync => ReadLightless(user),
                 SyncProvider.Snowcloak => ReadSnowcloak(pair, user),
-                SyncProvider.HonseFarm => new(ProfileAvailability.Unknown, "Open Honse Farm to view this profile. Passive profile availability is not exposed."),
                 _ => ReadPlayerSync(pair, user),
             };
             return status with { CanOpen = canOpen, OpenUnavailableReason = reason };
@@ -154,24 +152,24 @@ internal sealed class ProfileIntegration
 
     private ProfileStatus ReadLightless(object user)
     {
-        if (manager == null) return new(ProfileAvailability.Unknown, "Lightless's profile checks are unavailable.");
+        if (manager == null) return new(ProfileAvailability.Unknown, $"{provider.DisplayName()}'s profile checks are unavailable.");
         var profile = Lookup(ReflectionAccess.Read(manager, "_userProfiles"), user);
         if (profile == null)
-            return new(ProfileAvailability.Unknown, "Lightless has no cached profile for this account yet. Click to open it in Lightless.");
+            return new(ProfileAvailability.Unknown, $"{provider.DisplayName()} has no cached profile for this account yet. Click to open it in {provider.DisplayName()}.");
 
         // This inspected native filter applies profile visibility settings without fetching data.
         var filter = ReflectionAccess.Method(manager, "ApplyUserVisibility", 2);
         if (filter == null)
-            return new(ProfileAvailability.Unknown, "Lightless's profile visibility check is unavailable in this version.");
+            return new(ProfileAvailability.Unknown, $"{provider.DisplayName()}'s profile visibility check is unavailable in this version.");
         profile = filter.Invoke(manager, [user, profile]);
         if (ReflectionAccess.Boolean(ReflectionAccess.Read(profile, "IsModerationDisabled")))
-            return new(ProfileAvailability.Unavailable, "Lightless reports that this profile is unavailable.");
+            return new(ProfileAvailability.Unavailable, $"{provider.DisplayName()} reports that this profile is unavailable.");
         return ReflectionAccess.Text(ReflectionAccess.Read(profile, "State")) switch
         {
-            "Ready" => new(ProfileAvailability.Cached, "Lightless has loaded profile data for this account. Cached data may include an empty profile."),
-            "Blocked" => new(ProfileAvailability.Unavailable, "This profile is hidden by Lightless's profile settings."),
-            "Unavailable" => new(ProfileAvailability.Unavailable, "Lightless could not load this profile. This does not confirm that no profile exists."),
-            _ => new(ProfileAvailability.Unknown, "Lightless has not finished loading this profile."),
+            "Ready" => new(ProfileAvailability.Cached, $"{provider.DisplayName()} has loaded profile data for this account. Cached data may include an empty profile."),
+            "Blocked" => new(ProfileAvailability.Unavailable, $"This profile is hidden by {provider.DisplayName()}'s profile settings."),
+            "Unavailable" => new(ProfileAvailability.Unavailable, $"{provider.DisplayName()} could not load this profile. This does not confirm that no profile exists."),
+            _ => new(ProfileAvailability.Unknown, $"{provider.DisplayName()} has not finished loading this profile."),
         };
     }
 

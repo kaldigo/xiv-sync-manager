@@ -15,9 +15,9 @@ public sealed class Configuration : IPluginConfiguration
     private ConfigurationSaveQueue<SaveRequest>? saveQueue;
     private readonly PerformanceDiagnostics saveDiagnostics = new();
     internal static IReadOnlyList<SyncProvider> DefaultPriority { get; } =
-        [SyncProvider.PlayerSync, SyncProvider.Lightless, SyncProvider.Snowcloak, SyncProvider.HonseFarm];
+        [SyncProvider.PlayerSync, SyncProvider.Lightless, SyncProvider.Snowcloak, SyncProvider.AetherSync];
 
-    public int Version { get; set; } = 3;
+    public int Version { get; set; } = 4;
     public SyncTheme Theme { get; set; } = SyncTheme.RoseQuartz;
     public bool AutomaticManagement { get; set; }
     public bool KeepFallbackUntilReentry { get; set; } = true;
@@ -44,6 +44,28 @@ public sealed class Configuration : IPluginConfiguration
     public HashSet<string> CharacterPauses { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, List<LateMediaChange>> LateMediaChanges { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, List<LatePauseChange>> LatePauseChanges { get; set; } = new(StringComparer.Ordinal);
+
+    internal void UpgradeProviders()
+    {
+        // Preserve the retired provider's global priority slot, not its account identities.
+        Priority = [.. Priority.Select(provider => (int)provider == 3 ? SyncProvider.AetherSync : provider)
+            .Where(provider => Enum.IsDefined(provider)).Distinct()];
+        foreach (var provider in DefaultPriority)
+            if (!Priority.Contains(provider)) Priority.Add(provider);
+        foreach (var key in PreferredProviders.Where(entry => !Enum.IsDefined(entry.Value)).Select(entry => entry.Key).ToArray())
+            PreferredProviders.Remove(key);
+        static bool Retired(string key) => key.StartsWith("HonseFarm|", StringComparison.Ordinal);
+        ManualPauses.RemoveWhere(Retired);
+        AutomaticExceptions.RemoveWhere(Retired);
+        foreach (var key in ObservedCharacters.Keys.Where(Retired).ToArray()) ObservedCharacters.Remove(key);
+        foreach (var (identity, character) in DuplicateCharacters.ToArray())
+        {
+            foreach (var key in character.Routes.Where(route => Retired(route.Key) || !Enum.IsDefined(route.Value)).Select(route => route.Key).ToArray())
+                character.Routes.Remove(key);
+            if (character.Routes.Count == 0) DuplicateCharacters.Remove(identity);
+        }
+        // Retain old restoration ledgers verbatim. Never replay a retired provider's writes on AetherSync.
+    }
 
     public bool IsManuallyPaused(PairSnapshot pair) => !AutomaticExceptions.Contains(pair.Key)
         && (ManualPauses.Contains(pair.Key) || (pair.CharacterIdentity != null && CharacterPauses.Contains(pair.CharacterIdentity)));

@@ -4,9 +4,9 @@
     <Version>0.1.1.0</Version>
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>XIV Sync Manager contributors</Author>
-    <Name>XIV Sync Manager (Honse testing fork)</Name>
+    <Name>XIV Sync Manager (AetherSync testing fork)</Name>
     <Punchline>Alpha test: manage overlapping syncs and pause individual players.</Punchline>
-    <Description>Alpha test release for in-game evaluation. Remember duplicate characters across Lightless Sync, Snowcloak, PlayerSync, and Honse Farm. Pause individual characters, reorder service priority, and choose from twelve themes in one window.</Description>
+    <Description>Alpha test release for in-game evaluation. Remember duplicate characters across Lightless Sync, Snowcloak, PlayerSync, and AetherSync. Pause individual characters, reorder service priority, and choose from twelve themes in one window.</Description>
     <Tags>sync;mods;management;alpha</Tags>
     <RepoUrl>https://github.com/kaldigo/xiv-sync-manager</RepoUrl>
   </PropertyGroup>

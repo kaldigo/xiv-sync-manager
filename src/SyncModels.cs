@@ -11,7 +11,7 @@ public static class SyncProviderNames
     {
         SyncProvider.Lightless => "Lightless Sync",
         SyncProvider.Snowcloak => "Snowcloak",
-        SyncProvider.HonseFarm => "Honse Farm",
+        SyncProvider.AetherSync => "AetherSync",
         _ => "PlayerSync",
     };
 }
@@ -247,6 +247,28 @@ internal sealed class DuplicatePolicy
 
             // Release the winner's pause while keeping existing backups held until restoration completes.
             PreservePauses(identity, winner.Provider);
+            // AetherSync's ownership safeguard needs a confirmed quiet official route.
+            // When yielding back, keep that route held until AetherSync has stopped rendering.
+            var aetherRoute = group.FirstOrDefault(pair => pair.Provider == SyncProvider.AetherSync);
+            var officialRoute = group.FirstOrDefault(pair => pair.Provider == SyncProvider.Lightless);
+            if (aetherRoute != null && officialRoute != null && winner.Provider.IsLightlessFamily())
+            {
+                if (!officialRoute.OwnPaused || officialRoute.Visible)
+                {
+                    if (winner.Provider == SyncProvider.AetherSync || !aetherRoute.OwnPaused || aetherRoute.Visible)
+                    {
+                        desired.Add(officialRoute.Key);
+                        if (aetherRoute.OwnPaused) desired.Add(aetherRoute.Key);
+                        continue;
+                    }
+                }
+                else if (winner.Provider == SyncProvider.Lightless && (!aetherRoute.OwnPaused || aetherRoute.Visible))
+                {
+                    desired.Add(officialRoute.Key);
+                    desired.Add(aetherRoute.Key);
+                    continue;
+                }
+            }
             if (winner.OwnPaused || winner.ManagerHeld
                 || (configuration.OwnedPauses.TryGetValue(winner.Key, out var restoring) && restoring.RestoreRequested)) continue;
 

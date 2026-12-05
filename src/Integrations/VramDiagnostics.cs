@@ -35,7 +35,7 @@ internal static class VramDiagnostics
                     var bytes = Counter(pair, AppliedCounter);
                     // Match the inspected native displays: Lightless prefers its optimized estimate;
                     // Snowcloak falls back to the remote report when an applied estimate is unavailable.
-                    if (provider == SyncProvider.Lightless)
+                    if (provider.IsLightlessFamily())
                         bytes = Counter(pair, "LastAppliedApproximateEffectiveVRAMBytes") ?? bytes;
                     else if (provider == SyncProvider.Snowcloak)
                         bytes ??= Counter(pair, "LastReportedApproximateVRAMBytes");
@@ -53,7 +53,7 @@ internal static class VramDiagnostics
             var description = visible == 0 ? "No visible synced players reported by this plugin."
                 : provider switch
                 {
-                    SyncProvider.Lightless => "Visible players' optimized estimates, with original estimates used when needed.",
+                    SyncProvider.Lightless or SyncProvider.AetherSync => "Visible players' optimized estimates, with original estimates used when needed.",
                     SyncProvider.Snowcloak => "Visible players' applied estimates, with reported estimates used when needed.",
                     _ => "Visible players' last applied VRAM estimates.",
                 };

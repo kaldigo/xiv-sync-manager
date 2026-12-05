@@ -16,5 +16,5 @@ The fork default branch is `testing`. Master remains protected as above.
 Keep the existing plugin identity and command names, upstream ancestry and license.
 Testing releases never authorize stable promotion. Use reviewed shared release actions.
 Routine upstream merges may advance testing only after exact-commit validation; source,
-Honse Farm integration, dependencies, configuration and publishing changes stay manual.
+AetherSync integration, dependencies, configuration and publishing changes stay manual.
 Update kaldigo/DalamudPlugins testing registration and verify the live feed after publication.

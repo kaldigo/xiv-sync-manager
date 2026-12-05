@@ -8,6 +8,7 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using Dalamud.Plugin.Ipc;
 using XivSyncManager.Windows;
 
 namespace XivSyncManager;
@@ -39,13 +40,14 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private const string CommandAlias = "/xsm";
     private readonly WindowSystem windows = new("XIV Sync Manager");
     private readonly MainWindow mainWindow;
+    private readonly ICallGateProvider<nint, bool> aetherHandoff;
     public Configuration Configuration { get; }
     public SyncCoordinator Coordinator { get; }
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new();
-        Configuration.Priority = [.. (Configuration.Priority ?? []).Where(p => Enum.IsDefined(p)).Distinct()];
+        Configuration.Priority ??= [];
         Configuration.PreferredProviders ??= new(StringComparer.Ordinal);
         Configuration.SectionExpanded ??= new(StringComparer.Ordinal);
         Configuration.ManualPauses ??= new(StringComparer.Ordinal);
@@ -62,11 +64,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (!Enum.IsDefined(Configuration.Theme)
             || (Configuration.Version < 3 && Configuration.Theme == SyncTheme.ForestGreen))
             Configuration.Theme = SyncTheme.RoseQuartz;
-        Configuration.Version = 3;
-        foreach (var provider in XivSyncManager.Configuration.DefaultPriority)
-            if (!Configuration.Priority.Contains(provider)) Configuration.Priority.Add(provider);
+        Configuration.Version = 4;
+        Configuration.UpgradeProviders();
 
         Coordinator = new(Configuration);
+        aetherHandoff = PluginInterface.GetIpcProvider<nint, bool>("XivSyncManager.AllowAetherSyncForActor");
+        aetherHandoff.RegisterFunc(Coordinator.AllowAetherSyncForActor);
         mainWindow = new(this);
         windows.AddWindow(mainWindow);
         PluginInterface.UiBuilder.Draw += DrawWindows;
@@ -94,6 +97,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         await Framework.RunOnFrameworkThread(() =>
         {
             Framework.Update -= Coordinator.Update;
+            aetherHandoff.UnregisterFunc();
             PluginInterface.UiBuilder.Draw -= DrawWindows;
             PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
             PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;

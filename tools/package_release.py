@@ -23,7 +23,7 @@ def package(tag):
     manifest.update(DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
                     IsTestingExclusive=True, RepoUrl=f'https://github.com/{REPO}',
                     IconUrl=f'https://raw.githubusercontent.com/{REPO}/testing/assets/icon.png',
-                    Changelog='Testing fork: Honse Farm priority, fallback, media, connection and appearance recovery integration. Existing upstream features retained. Native in-game acceptance remains pending.')
+                    Changelog='Testing fork: replaces Honse Farm integration with independent AetherSync priority, fallback, media, connection, profile and syncshell support. Existing official Lightless, Snowcloak and PlayerSync routes remain separate. Native in-game acceptance remains pending.')
     # Use only the SDK packager's declared runtime output, excluding personal/build files.
     output = ROOT / 'artifacts'
     output.mkdir(exist_ok=True)

@@ -43,7 +43,7 @@ internal sealed record UiPalette(
     {
         SyncProvider.Lightless => new(0.95f, 0.80f, 0.30f, 1),
         SyncProvider.Snowcloak => new(0.45f, 0.78f, 1.00f, 1),
-        SyncProvider.HonseFarm => new(0.45f, 0.85f, 0.55f, 1),
+        SyncProvider.AetherSync => new(0.35f, 0.90f, 0.95f, 1),
         _ => new(0.80f, 0.55f, 1.00f, 1),
     };
 
@@ -51,7 +51,7 @@ internal sealed record UiPalette(
     {
         SyncProvider.Lightless => "L",
         SyncProvider.Snowcloak => "S",
-        SyncProvider.HonseFarm => "H",
+        SyncProvider.AetherSync => "A",
         _ => "P",
     };
 }

@@ -1,6 +1,6 @@
 # Features
 
-- Supports Lightless Sync, Snowcloak, and PlayerSync.
+- Supports official Lightless Sync, AetherSync, Snowcloak, and PlayerSync independently.
 - Detects duplicate syncs using verified character name and home-world identity.
 - Shows all current paired accounts from connected providers; combines routes only when character identity is verified. Unidentified users keep their native alias/UID and account-scoped controls.
 - Remembers indexed duplicates when they go offline or a sync disconnects.
@@ -56,9 +56,9 @@
 - **Keep fallback sync until player returns:** enabled by default; avoids switching back when a service reconnects.
 - Detects a character leaving Nearby and returning, then uses their preferred sync or priority again.
 - Allows disabling that fallback setting to return to the preferred sync as soon as it is available.
-- Labels a retained fallback as **Managed · fallback**.
+- Labels a retained fallback as **Managed Â· fallback**.
 - **Pause All / Resume:** controls one character across all identified syncs.
-- **Media…:** pauses or resumes synced animation, sound, and VFX mods for one character across identified syncs or per plugin.
+- **Mediaâ€¦:** pauses or resumes synced animation, sound, and VFX mods for one character across identified syncs or per plugin.
 - **Media for all pairs:** applies media choices to all listed accounts on connected sync services or one service, including currently offline accounts.
 - Media restrictions affect both directions, preserve unrelated permission bits and full-pair pauses, and show restrictions set by the other player.
 - Native sync services retain media choices; disconnected services and future pairs are excluded from each action.
@@ -99,3 +99,5 @@
 - Provides a custom Dalamud repository manifest and release ZIP packaging for publishing.
 - Opens master installer-feed updates as PRs for human review and merging; dev feed updates remain automatic.
 - Labels the plugin as an alpha test release.
+
+- AetherSync has a separate A profile/provider button, route identity and native controls. Its initial priority replaces the retired Honse slot where present.

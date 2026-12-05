@@ -30,7 +30,7 @@ internal sealed record SyncshellConnection(object Plugin, object? Session, strin
 internal sealed class Syncshells(Func<IEnumerable<IExposedPlugin>> installedPlugins,
     Action<IReadOnlyList<object>, string, Action>? prepareReasons = null)
 {
-    internal static readonly SyncProvider[] ProviderOrder = [SyncProvider.Lightless, SyncProvider.Snowcloak, SyncProvider.PlayerSync, SyncProvider.HonseFarm];
+    internal static readonly SyncProvider[] ProviderOrder = [SyncProvider.Lightless, SyncProvider.Snowcloak, SyncProvider.PlayerSync, SyncProvider.AetherSync];
     internal static readonly SyncshellControl[] Controls = Enum.GetValues<SyncshellControl>();
     private readonly HashSet<SyncProvider> hidden = [];
     private readonly Dictionary<SyncProvider, SyncshellProviderView> providers = [];

@@ -35,7 +35,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
             {
                 var permissions = ReflectionAccess.Read(dto, "GroupUserPermissions");
                 var flags = Permissions(permissions);
-                var supportedLookup = provider != SyncProvider.Lightless || native.LightlessGroupLookup() != null;
+                var supportedLookup = !provider.IsLightlessFamily() || native.LightlessGroupLookup() != null;
                 var supportedRequest = supportedLookup && native.PermissionRequest(dto, permissions) != null
                     && (!native.NeedsFreshGroupRead || native.FreshGroupEndpoint() != null);
                 var profileSetting = profile.Setting;
@@ -78,7 +78,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
             : native.SendPermission(row, control, connection, dto, prepareReasons), null);
     }
 
-    private bool NeedsFreshGroupRead => provider is SyncProvider.PlayerSync or SyncProvider.HonseFarm
+    private bool NeedsFreshGroupRead => provider == SyncProvider.PlayerSync
         || (provider == SyncProvider.Snowcloak && ReflectionAccess.Read(controller, "ChatPairStateReady") is not bool);
 
     private MethodInfo? FreshGroupEndpoint() => ReflectionAccess.Method(controller, "GroupsGetAll", 0) is { } method
@@ -121,14 +121,6 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
         flag.Write.Invoke(null, change);
         object?[] userArgs = [.. request.User.GetParameters().Select(p => p.DefaultValue)];
         userArgs[0] = connection.Uid;
-        if (provider == SyncProvider.HonseFarm)
-        {
-            var serverId = ReflectionAccess.Text(ReflectionAccess.Read(ReflectionAccess.Read(controller, "_serverManager"), "ServerId"));
-            if (string.IsNullOrWhiteSpace(serverId)) throw new NotSupportedException("The Honse Farm homeserver identity is unavailable.");
-            var parameter = Array.FindIndex(request.User.GetParameters(), p => p.Name == "ServerId" && p.ParameterType == typeof(string));
-            if (parameter < 0) throw new NotSupportedException("Honse Farm user identity contract changed.");
-            userArgs[parameter] = serverId;
-        }
         var group = ReflectionAccess.Read(dto, "Group");
         var payload = request.Dto.Invoke([group, request.User.Invoke(userArgs), change[0]]);
         if (!connection.Matches(Connection()))
@@ -144,7 +136,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
         var exposed = installed.FirstOrDefault(p => p.IsLoaded && (provider switch
         {
             SyncProvider.Lightless => p.InternalName.Equals("LightlessSync", StringComparison.OrdinalIgnoreCase),
-            SyncProvider.HonseFarm => p.InternalName.Equals("HonseFarm.Client", StringComparison.OrdinalIgnoreCase),
+            SyncProvider.AetherSync => p.InternalName.Equals("AetherSync", StringComparison.OrdinalIgnoreCase),
             SyncProvider.Snowcloak => p.InternalName.Equals("Snowcloak", StringComparison.OrdinalIgnoreCase),
             _ => p.InternalName.Equals("MareSempiterne", StringComparison.OrdinalIgnoreCase)
                 || p.InternalName.Equals("PlayerSync", StringComparison.OrdinalIgnoreCase),
@@ -157,7 +149,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
         {
             SyncProvider.Lightless => "LightlessSync",
             SyncProvider.Snowcloak => "Snowcloak",
-            SyncProvider.HonseFarm => "HonseFarm.Client",
+            SyncProvider.AetherSync => "AetherSync",
             _ => assembly.GetType("MareSynchronos.PlayerData.Pairs.PairManager") != null ? "MareSynchronos" : "PlayerSync",
         };
         object Get(string name)
@@ -174,20 +166,19 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
         var connected = ReflectionAccess.Read(controller, "IsConnected") is true;
         var session = connected ? ReflectionAccess.Read(controller, provider switch
         {
-            SyncProvider.Lightless => "ConnectionSession",
+            SyncProvider.Lightless or SyncProvider.AetherSync => "ConnectionSession",
             SyncProvider.Snowcloak => "_snowHub",
-            SyncProvider.HonseFarm => "_honseHub",
             _ => "_mareHub",
         }) : null;
         // SignalR can reuse the hub object on reconnect. Its connection ID changes,
         // unlike immutable profile/connection DTOs which can be replaced during a healthy session.
-        var connectionId = provider == SyncProvider.Lightless ? null : ReflectionAccess.Read(session, "ConnectionId") as string;
-        var ready = provider == SyncProvider.Lightless || !string.IsNullOrEmpty(connectionId);
+        var connectionId = provider.IsLightlessFamily() ? null : ReflectionAccess.Read(session, "ConnectionId") as string;
+        var ready = provider.IsLightlessFamily() || !string.IsNullOrEmpty(connectionId);
         if (provider == SyncProvider.Snowcloak && ReflectionAccess.Read(controller, "ChatPairStateReady") is false) ready = false;
         return new(plugin, session, connectionId, connected ? ReflectionAccess.Text(ReflectionAccess.Read(controller, "UID")) : string.Empty, connected, ready);
     }
 
-    private object? CollectionView() => provider == SyncProvider.Lightless
+    private object? CollectionView() => provider.IsLightlessFamily()
         ? ReflectionAccess.Method(manager, "GetCollectionView", 0)?.Invoke(manager, null) : manager;
 
     private Dictionary<string, SyncshellMember[]>? ReadRosters(object? view, HashSet<string> expandedGroups)
@@ -205,9 +196,9 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
                     result[gid] = ReflectionAccess.Values(pairs).Select(pair =>
                     {
                         var user = ReflectionAccess.Read(pair, "UserData");
-                        var uid = ReflectionAccess.Read(user, provider == SyncProvider.HonseFarm ? "FullyQualifiedUID" : "UID") as string;
+                        var uid = ReflectionAccess.Read(user, "UID") as string;
                         if (string.IsNullOrWhiteSpace(uid)) throw new NotSupportedException("The native member UID is not exposed.");
-                        var alias = ReflectionAccess.Read(user, provider == SyncProvider.HonseFarm ? "FullyQualifiedAliasOrUid" : "AliasOrUID") as string;
+                        var alias = ReflectionAccess.Read(user, "AliasOrUID") as string;
                         return new SyncshellMember(uid, string.IsNullOrWhiteSpace(alias) ? uid : alias, pair);
                     }).OrderBy(member => member.Label, StringComparer.OrdinalIgnoreCase).ToArray();
                 }
@@ -220,7 +211,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
 
     private Dictionary<string, object> Groups(object? view)
     {
-        var collection = ReflectionAccess.Read(view, provider == SyncProvider.Lightless ? "GroupsByGid" : "Groups");
+        var collection = ReflectionAccess.Read(view, provider.IsLightlessFamily() ? "GroupsByGid" : "Groups");
         var values = ReflectionAccess.Read(collection, "Values")
             ?? throw new NotSupportedException("The native joined-shell collection is not exposed by this version.");
         var result = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -237,10 +228,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
     {
         var group = ReflectionAccess.Read(dto, "Group");
         var gid = ReflectionAccess.Read(group, "GID") as string;
-        if (provider != SyncProvider.HonseFarm || string.IsNullOrWhiteSpace(gid)) return gid;
-        var server = ReflectionAccess.Read(group, "ServerId") as string;
-        if (string.IsNullOrWhiteSpace(server)) throw new NotSupportedException("Honse Farm shell homeserver identity is unavailable.");
-        return gid + "@" + server;
+        return gid;
     }
 
     private MethodInfo? LightlessGroupLookup() => ReflectionAccess.Method(manager, "TryGetGroupByGid", 2) is { } lookup
@@ -249,8 +237,8 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
 
     private object? FindGroup(string gid)
     {
-        if (provider != SyncProvider.Lightless) return Groups(manager).GetValueOrDefault(gid);
-        var lookup = LightlessGroupLookup() ?? throw new NotSupportedException("This Lightless version does not expose native shell lookup by ID.");
+        if (!provider.IsLightlessFamily()) return Groups(manager).GetValueOrDefault(gid);
+        var lookup = LightlessGroupLookup() ?? throw new NotSupportedException($"This {provider.DisplayName()} version does not expose native shell lookup by ID.");
         object?[] args = [gid, null];
         return lookup.Invoke(manager, args) is true && ReflectionAccess.Read(ReflectionAccess.Read(args[1], "Group"), "GID") as string == gid
             ? args[1] : null;
@@ -356,12 +344,11 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
     private (SyncshellSetting Setting, ProfileEndpoint? Endpoint) ProfileAccess(SyncshellConnection connection)
     {
         if (provider == SyncProvider.Snowcloak) return (Unsupported(SnowProfile), null);
-        if (provider == SyncProvider.HonseFarm) return (Unsupported("This Honse Farm version has no native syncshell profile viewer."), null);
         try
         {
             var assembly = plugin.GetType().Assembly;
             Type? TypeOf(string name) => assembly.GetType($"{prefix}.{name}");
-            var lightless = provider == SyncProvider.Lightless;
+            var lightless = provider.IsLightlessFamily();
             var mediatorType = TypeOf(lightless ? "Services.Mediator.LightlessMediator" : "Services.Mediator.MareMediator");
             var message = TypeOf(lightless ? "Services.Mediator.GroupProfileOpenStandaloneMessage" : "Services.Mediator.OpenSyncshellProfilePanel");
             var lifecycle = TypeOf(lightless ? "LightlessPlugin" : "MarePlugin");
@@ -400,7 +387,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
     {
         var (setting, endpoint) = ProfileAccess(connection);
         if (endpoint == null) throw new InvalidOperationException(setting.Reason);
-        var lightless = provider == SyncProvider.Lightless;
+        var lightless = provider.IsLightlessFamily();
         var payload = ProfilePayload(dto);
         var constructor = endpoint.Message.GetConstructor([payload.GetType()])
             ?? throw new NotSupportedException("This version's native shell profile message has changed.");
@@ -417,7 +404,7 @@ internal sealed class SyncshellIntegration(SyncProvider provider, object plugin,
         return (Task.CompletedTask, () => Windows().Any(window => WindowGid(window) == gid && ReflectionAccess.Read(window, "IsOpen") is true));
     }
 
-    private object ProfilePayload(object dto) => provider == SyncProvider.Lightless
+    private object ProfilePayload(object dto) => provider.IsLightlessFamily()
         ? ReflectionAccess.Read(dto, "Group") ?? throw new NotSupportedException("The native shell profile target is unavailable.") : dto;
 
     private static SyncshellSetting Unsupported(string reason, bool? value = null) => new(value, SyncshellAvailability.Unsupported, reason);

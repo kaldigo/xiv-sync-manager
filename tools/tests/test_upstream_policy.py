@@ -19,7 +19,7 @@ class PolicyTests(unittest.TestCase):
                 git('init'); git('config','user.name','Test'); git('config','user.email','test@example.invalid')
                 Path('docs').mkdir(); Path('docs/help.md').write_text('old'); Path('source.cs').write_text('old')
                 git('add','.'); git('commit','-m','base'); common=git('rev-parse','HEAD')
-                git('checkout','-b','fork'); Path('honse.cs').write_text('custom'); git('add','.'); git('commit','-m','fork'); base=git('rev-parse','HEAD')
+                git('checkout','-b','fork'); Path('aether.cs').write_text('custom'); git('add','.'); git('commit','-m','fork'); base=git('rev-parse','HEAD')
                 git('checkout','-b','upstream',common); Path('docs/help.md').write_text('new'); git('commit','-am','docs'); upstream=git('rev-parse','HEAD')
                 git('checkout','fork'); git('merge','--no-edit',upstream)
                 self.assertTrue(classify(base,upstream,'HEAD')['routine'])
